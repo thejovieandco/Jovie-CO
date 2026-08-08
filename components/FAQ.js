@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Reveal from "./Reveal";
 import { PREORDER, PREORDER_SHIP_DATE } from "../lib/products";
+import { standardRange, money, moneyShort, FREE_SHIPPING_THRESHOLD } from "../lib/shipping";
 
 // Native <details> so the accordion is keyboard accessible and works
 // without JavaScript. Answers must stay true to the shipping, returns,
@@ -32,7 +33,7 @@ const QUESTIONS = [
   },
   {
     q: "Where do you ship?",
-    a: "Within the United States for now. Standard shipping is $5.95, and free on orders of $50 and over. We'd like to ship further afield as we grow — join the list and we'll say so when we do.",
+    a: `Within the United States for now. Standard shipping runs ${money(standardRange().min)} to ${money(standardRange().max)} depending on how far it travels and how many pieces you order — enter your ZIP in your bag to see the exact cost. It's free on orders of ${moneyShort(FREE_SHIPPING_THRESHOLD)} and over, anywhere in the US. We'd like to ship further afield as we grow — join the list and we'll say so when we do.`,
   },
   {
     q: "Is my payment secure?",
@@ -85,7 +86,7 @@ export default function FAQ() {
             </li>
             <li>
               <strong>Free US shipping</strong>
-              On orders of $50 and over
+              On orders of {moneyShort(FREE_SHIPPING_THRESHOLD)} and over
             </li>
             <li>
               <strong>30-day returns</strong>
