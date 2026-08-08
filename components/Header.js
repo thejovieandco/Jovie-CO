@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { PREORDER, PREORDER_SHIP_DATE } from "../lib/products";
+import { moneyShort, FREE_SHIPPING_THRESHOLD } from "../lib/shipping";
 
 const MENU_LINKS = [
   { href: "/collections/rings", label: "Rings" },
@@ -34,8 +35,8 @@ export default function Header() {
     <>
       <div className="announce">
         {PREORDER
-          ? <>Preorder the Founding Collection &nbsp;·&nbsp; Ships {PREORDER_SHIP_DATE} &nbsp;·&nbsp; Free US Shipping Over $50</>
-          : <>The Founding Collection Is Here &nbsp;·&nbsp; Free US Shipping on Orders Over $50</>}
+          ? <>Preorder the Founding Collection &nbsp;·&nbsp; Ships {PREORDER_SHIP_DATE} &nbsp;·&nbsp; Free US Shipping Over {moneyShort(FREE_SHIPPING_THRESHOLD)}</>
+          : <>The Founding Collection Is Here &nbsp;·&nbsp; Free US Shipping on Orders Over {moneyShort(FREE_SHIPPING_THRESHOLD)}</>}
       </div>
       <header>
         <div className="nav-wrap">

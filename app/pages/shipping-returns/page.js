@@ -1,5 +1,13 @@
 import Link from "next/link";
 import Reveal from "../../../components/Reveal";
+import {
+  RATE_TABLE,
+  baseRate,
+  priorityRate,
+  money,
+  DELIVERY,
+  FREE_SHIPPING_THRESHOLD,
+} from "../../../lib/shipping";
 
 export const metadata = {
   title: "Shipping & Returns | Jovie & Co",
@@ -26,36 +34,54 @@ export default function ShippingReturnsPage() {
             email when your order is placed and a tracking number as soon as it ships.
           </p>
 
-          <h3>Delivery Options</h3>
+          <h3>Standard — {DELIVERY.standard.carrier}</h3>
+          <p>
+            {DELIVERY.standard.min}–{DELIVERY.standard.max} business days.{" "}
+            <strong>Free on orders {money(FREE_SHIPPING_THRESHOLD)} and over</strong>,
+            anywhere in the United States. Otherwise the cost depends on how far the
+            parcel travels and how many pieces are in it:
+          </p>
           <div className="info-table-wrap">
             <table className="info-table">
               <thead>
                 <tr>
-                  <th>Method</th>
-                  <th>Estimated Delivery</th>
-                  <th>Cost</th>
+                  <th>Shipping to</th>
+                  {RATE_TABLE.bands.map((b) => (
+                    <th key={b.key}>{b.key}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td>Standard (USPS Ground Advantage)</td>
-                  <td>3–8 business days</td>
-                  <td>$5.95 — free on orders $50 and over</td>
-                </tr>
-                <tr>
-                  <td>Priority (USPS Priority Mail)</td>
-                  <td>2–5 business days</td>
-                  <td>$12.95</td>
-                </tr>
+                {RATE_TABLE.zones.map((zone) => (
+                  <tr key={zone.key}>
+                    <td>
+                      {zone.name}
+                      <br />
+                      <span style={{ fontSize: 12, color: "#8a8880" }}>{zone.detail}</span>
+                    </td>
+                    {RATE_TABLE.bands.map((b) => (
+                      <td key={b.key}>{money(baseRate(zone.key, b.count))}</td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
+
+          <h3>Priority — {DELIVERY.priority.carrier}</h3>
           <p>
-            The windows above include our 1–3 day processing time, so they reflect when
-            your piece should reach you — not just how long it spends in transit. Every
-            order ships tracked, and you'll get the tracking number by email. During
-            launches and holidays, processing may take a little longer — we'll always
-            note it at checkout.
+            {DELIVERY.priority.min}–{DELIVERY.priority.max} business days, for{" "}
+            {money(priorityRate("near", 1) - baseRate("near", 1))} more than the standard
+            rate for your address. Priority is an upgrade, so it is charged on every
+            order regardless of subtotal.
+          </p>
+          <p>
+            You can see your exact cost before you check out — enter your ZIP code in
+            your bag and we'll price it. Both windows above include our 1–3 day
+            processing time, so they reflect when your piece should reach you, not just
+            how long it spends in transit. Every order ships tracked, and you'll get the
+            tracking number by email. During launches and holidays, processing may take
+            a little longer — we'll always note it at checkout.
           </p>
 
           <div className="info-note">

@@ -1,7 +1,9 @@
+import { moneyShort, FREE_SHIPPING_THRESHOLD } from "../lib/shipping";
+
 const ITEMS = [
   "Crafted Today",
   "Treasured for Generations",
-  "Free US Shipping Over $50",
+  `Free US Shipping Over ${moneyShort(FREE_SHIPPING_THRESHOLD)}`,
   "Waterproof & Hypoallergenic",
   "Made to Be Passed Down",
 ];

@@ -1,14 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "../../components/CartProvider";
 import { getProductByHandle, formatPrice, PREORDER, PREORDER_SHIP_DATE } from "../../lib/products";
+import { quote, normaliseZip, FREE_SHIPPING_THRESHOLD } from "../../lib/shipping";
+
+const ZIP_KEY = "jovie-ship-zip";
 
 export default function CartPage() {
   const { items, updateQuantity, removeItem } = useCart();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [zip, setZip] = useState("");
+
+  // Remember where they're shipping so the estimate survives a refresh
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(ZIP_KEY);
+      if (saved) setZip(saved);
+    } catch {}
+  }, []);
+
+  function onZipChange(value) {
+    const digits = value.replace(/\D/g, "").slice(0, 5);
+    setZip(digits);
+    try {
+      if (digits.length === 5) window.localStorage.setItem(ZIP_KEY, digits);
+      else window.localStorage.removeItem(ZIP_KEY);
+    } catch {}
+  }
 
   const lineItems = items
     .map((item) => ({ ...item, product: getProductByHandle(item.handle) }))
@@ -18,6 +39,12 @@ export default function CartPage() {
     (sum, item) => sum + item.product.price * item.quantity,
     0
   );
+  const itemCount = lineItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const validZip = normaliseZip(zip);
+  const shipping = quote({ subtotal, itemCount, zip: validZip });
+  // Only speak to a rate once we actually know where it's going
+  const estimated = validZip != null && shipping.zoneKnown;
 
   async function handleCheckout() {
     setLoading(true);
@@ -28,6 +55,8 @@ export default function CartPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: lineItems.map((i) => ({ handle: i.handle, quantity: i.quantity })),
+          // Only the ZIP travels — the server prices it itself
+          zip: validZip,
         }),
       });
       const data = await res.json();
@@ -106,11 +135,9 @@ export default function CartPage() {
       ))}
 
       <div className="cart-summary">
-        {/* Threshold must match the free-shipping rule in /api/checkout */}
         {(() => {
-          const threshold = 5000;
-          const away = threshold - subtotal;
-          const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
+          const away = FREE_SHIPPING_THRESHOLD - subtotal;
+          const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
           return (
             <div className="ship-progress">
               <p className={away > 0 ? "" : "is-earned"}>
@@ -124,14 +151,62 @@ export default function CartPage() {
             </div>
           );
         })()}
+
+        <div className="ship-estimate">
+          <label htmlFor="ship-zip">Estimate shipping</label>
+          <input
+            id="ship-zip"
+            type="text"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            placeholder="ZIP code"
+            value={zip}
+            onChange={(e) => onZipChange(e.target.value)}
+          />
+          {zip.length > 0 && !estimated && (
+            <p className="ship-estimate-note">Enter a 5-digit US ZIP code.</p>
+          )}
+          {estimated && (
+            <p className="ship-estimate-note is-found">
+              {/* The ZIP itself, not the zone name — "your area" says nothing */}
+              Shipping to {validZip} · {shipping.standard.min}–
+              {shipping.standard.max} business days
+            </p>
+          )}
+        </div>
+
         <div className="cart-summary-row">
           <span>Subtotal</span>
           <span>{formatPrice(subtotal)}</span>
         </div>
         <div className="cart-summary-row" style={{ color: "#6f6d66" }}>
           <span>Shipping</span>
-          <span>Calculated at checkout</span>
+          <span>
+            {!estimated
+              ? "Calculated at checkout"
+              : shipping.standard.amount === 0
+              ? "Free"
+              : formatPrice(shipping.standard.amount)}
+          </span>
         </div>
+        {estimated && (
+          <>
+            <div className="cart-summary-row" style={{ color: "#6f6d66", fontSize: 13 }}>
+              <span>
+                Or {shipping.priority.name.toLowerCase()} · {shipping.priority.min}–
+                {shipping.priority.max} days
+              </span>
+              <span>{formatPrice(shipping.priority.amount)}</span>
+            </div>
+            <div className="cart-summary-row cart-total-row">
+              <span>Total</span>
+              <span>{formatPrice(subtotal + shipping.standard.amount)}</span>
+            </div>
+            <p className="ship-estimate-fine">
+              Choose your speed at checkout. Final address confirmed there.
+            </p>
+          </>
+        )}
         {PREORDER && (
           <p style={{ fontSize: 12, color: "#A8823E", letterSpacing: "0.05em", textTransform: "uppercase", margin: "4px 0 12px" }}>
             Preorder — ships {PREORDER_SHIP_DATE}

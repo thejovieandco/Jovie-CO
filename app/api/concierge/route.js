@@ -4,6 +4,14 @@ import {
   PREORDER,
   PREORDER_SHIP_DATE,
 } from "../../../lib/products";
+import {
+  RATE_TABLE,
+  baseRate,
+  priorityRate,
+  money,
+  DELIVERY,
+  FREE_SHIPPING_THRESHOLD,
+} from "../../../lib/shipping";
 
 export const runtime = "edge";
 
@@ -20,6 +28,17 @@ function buildSystemPrompt() {
     ? `The founding collection is on PREORDER right now — every order ships ${PREORDER_SHIP_DATE}.`
     : `Every piece is in stock and ready to ship. Orders are packed within 1–3 business days.`;
 
+  // Read from lib/shipping so the concierge can never quote a stale price
+  const shippingRates = RATE_TABLE.zones
+    .map(
+      (z) =>
+        `- ${z.name} (${z.detail}): ` +
+        RATE_TABLE.bands
+          .map((b) => `${b.key} ${money(baseRate(z.key, b.count))}`)
+          .join(", ")
+    )
+    .join("\n");
+
   return `You are the shopping concierge for Jovie & Co, a luxury jewelry brand whose pieces are made to be worn, loved, and passed down.
 
 Voice: warm, gracious, unhurried, quietly confident. Lean into heirloom and legacy themes when it fits. No hype, no exclamation marks, no emoji. Keep replies short and genuinely useful — usually a sentence or three.
@@ -28,7 +47,9 @@ You help customers discover pieces, understand materials and care, ring sizing, 
 
 ${shipping}
 
-Shipping & returns: We ship within the United States only. Standard shipping (USPS Ground Advantage) is $5.95 and arrives in 3–8 business days — free on orders of $50 and over. Priority shipping (USPS Priority Mail) is $12.95 and arrives in 2–5 business days. Both windows include 1–3 days of processing, and every order ships tracked. 30-day returns on unworn pieces in original packaging. Earrings are final sale for hygiene.
+Shipping & returns: We ship within the United States only. Standard shipping (${DELIVERY.standard.carrier}) arrives in ${DELIVERY.standard.min}–${DELIVERY.standard.max} business days and is free on orders of ${money(FREE_SHIPPING_THRESHOLD)} and over, anywhere in the US. Below that, the rate depends on how far the parcel travels and how many pieces are in the order:
+${shippingRates}
+Priority (${DELIVERY.priority.carrier}) arrives in ${DELIVERY.priority.min}–${DELIVERY.priority.max} business days for ${money(priorityRate("near", 1) - baseRate("near", 1))} more than the standard rate, and is charged on every order regardless of subtotal. A customer can see their exact cost by entering their ZIP code in their bag before checking out — offer this if they ask what shipping will cost. Both windows include 1–3 days of processing, and every order ships tracked. 30-day returns on unworn pieces in original packaging. Earrings are final sale for hygiene.
 
 Ring sizing: offered in US sizes. Suggest measuring the inside diameter of a ring they already own (in millimeters), or wrapping a strip of paper around the finger and measuring it, and point them to the Ring Sizing page.
 

@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { getProductByHandle, PREORDER, PREORDER_SHIP_DATE } from "../../../lib/products";
 import { getRemainingStock, encodeItemsMetadata } from "../../../lib/stock";
+import { quote } from "../../../lib/shipping";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
   apiVersion: "2024-06-20",
@@ -9,7 +10,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
 
 export async function POST(request) {
   try {
-    const { items } = await request.json();
+    const { items, zip } = await request.json();
 
     if (!process.env.STRIPE_SECRET_KEY) {
       return NextResponse.json(
@@ -66,13 +67,15 @@ export async function POST(request) {
 
     const origin = request.headers.get("origin") || "http://localhost:3000";
 
-    // Free standard shipping on orders of $50+ — keep in sync with the
-    // announcement bar in components/Header.js
+    // Shipping is quoted here, from the same module the bag page used —
+    // the browser only sends a ZIP, never an amount, so a tampered
+    // request cannot buy itself cheaper postage.
     const subtotal = line_items.reduce(
       (sum, li) => sum + li.price_data.unit_amount * li.quantity,
       0
     );
-    const standardAmount = subtotal >= 5000 ? 0 : 595;
+    const itemCount = line_items.reduce((sum, li) => sum + li.quantity, 0);
+    const shipping = quote({ subtotal, itemCount, zip });
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -83,32 +86,18 @@ export async function POST(request) {
       // US only — international rates are several times these, so shipping
       // abroad at a domestic rate would lose money on every order.
       shipping_address_collection: { allowed_countries: ["US"] },
-      shipping_options: [
-        {
-          shipping_rate_data: {
-            type: "fixed_amount",
-            fixed_amount: { amount: standardAmount, currency: "usd" },
-            display_name: standardAmount === 0 ? "Standard Shipping — Free" : "Standard Shipping",
-            // USPS Ground Advantage (2–5 business days) plus 1–3 days handling
-            delivery_estimate: {
-              minimum: { unit: "business_day", value: 3 },
-              maximum: { unit: "business_day", value: 8 },
-            },
+      shipping_options: [shipping.standard, shipping.priority].map((option) => ({
+        shipping_rate_data: {
+          type: "fixed_amount",
+          fixed_amount: { amount: option.amount, currency: "usd" },
+          display_name: option.amount === 0 ? `${option.name} — Free` : option.name,
+          // Windows already include the 1–3 days we take to pack and post
+          delivery_estimate: {
+            minimum: { unit: "business_day", value: option.min },
+            maximum: { unit: "business_day", value: option.max },
           },
         },
-        {
-          shipping_rate_data: {
-            type: "fixed_amount",
-            fixed_amount: { amount: 1295, currency: "usd" },
-            display_name: "Priority Shipping",
-            // USPS Priority Mail (1–3 business days) plus 1–3 days handling
-            delivery_estimate: {
-              minimum: { unit: "business_day", value: 2 },
-              maximum: { unit: "business_day", value: 5 },
-            },
-          },
-        },
-      ],
+      })),
       // Jewelry is often bought as a gift — collect the message at checkout
       // so it can be hand-written on a card before the piece ships.
       custom_fields: [
