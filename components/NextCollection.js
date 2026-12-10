@@ -20,7 +20,7 @@ export default function NextCollection({ products = [] }) {
             <h2 style={{ color: "var(--white)" }}>The Next Collection</h2>
             <p style={{ color: "rgba(250,250,248,0.66)", maxWidth: 520 }}>
               {NEW_COLLECTION_LIVE
-                ? `${products.length} new pieces, here now.`
+                ? `All ${products.length} pieces are here and ready to ship. They took longer to reach us than we said they would, and we're sorry for the wait — thank you for being patient with a young house still finding its feet.`
                 : `${products.length} new pieces land between ${NEXT_COLLECTION_DATES}. Until then, the founding collection above is everything we have — and once it is gone, it will not be made again.`}
             </p>
             {!NEW_COLLECTION_LIVE && (

@@ -37,8 +37,9 @@ export default function ShippingReturnsPage() {
 
           <h3>Local Delivery</h3>
           <p>
-            If you're in Hogansville, Grantville or Luthersville, we'll bring your
-            piece to you ourselves for {money(LOCAL_DELIVERY.price)} — usually within{" "}
+            If you're in Kitsap County — Bremerton, Silverdale, Poulsbo, Port
+            Orchard, Bainbridge Island, Kingston and nearby towns — we'll bring
+            your piece to you ourselves for {money(LOCAL_DELIVERY.price)} — usually within{" "}
             {LOCAL_DELIVERY.min}–{LOCAL_DELIVERY.max} days. Enter your ZIP code in
             your bag and the option appears automatically. No postage, no waiting on
             the mail, and your piece is handed over rather than left on a porch.
