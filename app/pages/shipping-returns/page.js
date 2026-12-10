@@ -7,6 +7,7 @@ import {
   money,
   DELIVERY,
   FREE_SHIPPING_THRESHOLD,
+  LOCAL_DELIVERY,
 } from "../../../lib/shipping";
 
 export const metadata = {
@@ -32,6 +33,16 @@ export default function ShippingReturnsPage() {
           <p>
             Orders are processed within 1–3 business days. You'll receive a confirmation
             email when your order is placed and a tracking number as soon as it ships.
+          </p>
+
+          <h3>Local Delivery</h3>
+          <p>
+            If you're in Kitsap County — Bremerton, Silverdale, Poulsbo, Port
+            Orchard, Bainbridge Island, Kingston and nearby towns — we'll bring
+            your piece to you ourselves for {money(LOCAL_DELIVERY.price)} — usually within{" "}
+            {LOCAL_DELIVERY.min}–{LOCAL_DELIVERY.max} days. Enter your ZIP code in
+            your bag and the option appears automatically. No postage, no waiting on
+            the mail, and your piece is handed over rather than left on a porch.
           </p>
 
           <h3>Standard — {DELIVERY.standard.carrier}</h3>

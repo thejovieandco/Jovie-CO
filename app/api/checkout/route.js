@@ -86,18 +86,22 @@ export async function POST(request) {
       // US only — international rates are several times these, so shipping
       // abroad at a domestic rate would lose money on every order.
       shipping_address_collection: { allowed_countries: ["US"] },
-      shipping_options: [shipping.standard, shipping.priority].map((option) => ({
-        shipping_rate_data: {
-          type: "fixed_amount",
-          fixed_amount: { amount: option.amount, currency: "usd" },
-          display_name: option.amount === 0 ? `${option.name} — Free` : option.name,
-          // Windows already include the 1–3 days we take to pack and post
-          delivery_estimate: {
-            minimum: { unit: "business_day", value: option.min },
-            maximum: { unit: "business_day", value: option.max },
+      // Local delivery leads when it applies, so Stripe pre-selects the
+      // cheapest and fastest choice for anyone close enough to drive to.
+      shipping_options: [shipping.local, shipping.standard, shipping.priority]
+        .filter(Boolean)
+        .map((option) => ({
+          shipping_rate_data: {
+            type: "fixed_amount",
+            fixed_amount: { amount: option.amount, currency: "usd" },
+            display_name: option.amount === 0 ? `${option.name} — Free` : option.name,
+            // Windows already include the 1–3 days we take to pack and post
+            delivery_estimate: {
+              minimum: { unit: "business_day", value: option.min },
+              maximum: { unit: "business_day", value: option.max },
+            },
           },
-        },
-      })),
+        })),
       // Jewelry is often bought as a gift — collect the message at checkout
       // so it can be hand-written on a card before the piece ships.
       custom_fields: [

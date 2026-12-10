@@ -45,6 +45,14 @@ export default function CartPage() {
   const shipping = quote({ subtotal, itemCount, zip: validZip });
   // Only speak to a rate once we actually know where it's going
   const estimated = validZip != null && shipping.zoneKnown;
+  // Headline the cheapest option, never just the nearest one — once free
+  // shipping is earned, posting it beats paying for hand delivery, and the
+  // total must not quote more than the customer would actually pay.
+  const chosen =
+    shipping.local && shipping.local.amount < shipping.standard.amount
+      ? shipping.local
+      : shipping.standard;
+  const localIsExtra = shipping.local && chosen !== shipping.local;
 
   async function handleCheckout() {
     setLoading(true);
@@ -169,8 +177,9 @@ export default function CartPage() {
           {estimated && (
             <p className="ship-estimate-note is-found">
               {/* The ZIP itself, not the zone name — "your area" says nothing */}
-              Shipping to {validZip} · {shipping.standard.min}–
-              {shipping.standard.max} business days
+              {shipping.local
+                ? "You're close enough for us to bring it to you"
+                : `Shipping to ${validZip} · ${shipping.standard.min}–${shipping.standard.max} business days`}
             </p>
           )}
         </div>
@@ -180,17 +189,42 @@ export default function CartPage() {
           <span>{formatPrice(subtotal)}</span>
         </div>
         <div className="cart-summary-row" style={{ color: "#6f6d66" }}>
-          <span>Shipping</span>
+          <span>
+            {estimated && chosen === shipping.local
+              ? `${chosen.name} · ${chosen.min}–${chosen.max} days`
+              : "Shipping"}
+          </span>
           <span>
             {!estimated
               ? "Calculated at checkout"
-              : shipping.standard.amount === 0
+              : chosen.amount === 0
               ? "Free"
-              : formatPrice(shipping.standard.amount)}
+              : formatPrice(chosen.amount)}
           </span>
         </div>
         {estimated && (
           <>
+            {shipping.local && chosen === shipping.local && (
+              <div className="cart-summary-row" style={{ color: "#6f6d66", fontSize: 13 }}>
+                <span>
+                  Or post it · {shipping.standard.min}–{shipping.standard.max} days
+                </span>
+                <span>
+                  {shipping.standard.amount === 0
+                    ? "Free"
+                    : formatPrice(shipping.standard.amount)}
+                </span>
+              </div>
+            )}
+            {localIsExtra && (
+              <div className="cart-summary-row" style={{ color: "#6f6d66", fontSize: 13 }}>
+                <span>
+                  Or {shipping.local.name.toLowerCase()} · {shipping.local.min}–
+                  {shipping.local.max} days
+                </span>
+                <span>{formatPrice(shipping.local.amount)}</span>
+              </div>
+            )}
             <div className="cart-summary-row" style={{ color: "#6f6d66", fontSize: 13 }}>
               <span>
                 Or {shipping.priority.name.toLowerCase()} · {shipping.priority.min}–
@@ -200,7 +234,7 @@ export default function CartPage() {
             </div>
             <div className="cart-summary-row cart-total-row">
               <span>Total</span>
-              <span>{formatPrice(subtotal + shipping.standard.amount)}</span>
+              <span>{formatPrice(subtotal + chosen.amount)}</span>
             </div>
             <p className="ship-estimate-fine">
               Choose your speed at checkout. Final address confirmed there.
