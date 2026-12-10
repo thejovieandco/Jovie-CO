@@ -431,6 +431,23 @@ export default function SalesPage() {
                         ? o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")
                         : "—"}
                     </span>
+                    {o.handDelivery && (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          marginTop: 6,
+                          fontSize: 10,
+                          letterSpacing: "0.14em",
+                          textTransform: "uppercase",
+                          fontWeight: 700,
+                          color: PLUM,
+                          background: BRASS,
+                          padding: "3px 8px",
+                        }}
+                      >
+                        Hand delivery
+                      </span>
+                    )}
                     {o.giftNote && (
                       <span style={{ fontSize: 12, color: BRASS, display: "block", marginTop: 4 }}>
                         Gift note: {o.giftNote}
